@@ -21,7 +21,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="Einstein Analyzer",
+    name="TensorForge",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -36,17 +36,17 @@ coll = COLLECT(
     strip=False,
     upx=True,
     upx_exclude=[],
-    name="Einstein Analyzer",
+    name="TensorForge",
 )
 
 app = BUNDLE(
     coll,
-    name="Einstein Analyzer.app",
+    name="TensorForge.app",
     icon="assets/icon-windowed.icns",
-    bundle_identifier="com.bitirme.einstein-analyzer",
+    bundle_identifier="com.bitirme.tensorforge",
     info_plist={
-        "CFBundleName": "Einstein Analyzer",
-        "CFBundleDisplayName": "Einstein Analyzer",
+        "CFBundleName": "TensorForge",
+        "CFBundleDisplayName": "TensorForge",
         "CFBundleShortVersionString": "1.0.0",
         "NSHighResolutionCapable": True,
     },

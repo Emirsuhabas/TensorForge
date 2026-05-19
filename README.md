@@ -1,6 +1,6 @@
-# Einstein Analyzer
+# TensorForge
 
-Einstein Analyzer, metrik tensorden Christoffel sembolleri, Riemann/Ricci/Einstein tensorleri, skaler invariantlar, geodezik denklemleri ve temel T-duality ciktisi ureten PyQt5 tabanli bir masaustu uygulamasidir.
+TensorForge, metrik tensorden Christoffel sembolleri, Riemann/Ricci/Einstein tensorleri, skaler invariantlar, geodezik denklemleri ve temel T-duality ciktisi ureten PyQt5 tabanli bir masaustu uygulamasidir.
 
 ## Proje Yapisi
 
@@ -16,7 +16,7 @@ Einstein Analyzer, metrik tensorden Christoffel sembolleri, Riemann/Ricci/Einste
 ├── dist/                         # Paketlenmis macOS .app ciktisi
 ├── christoffer_gui.py            # Eski komutlar icin uyumluluk baslaticisi
 ├── requirements.txt
-└── EinsteinAnalyzer.spec         # PyInstaller paketleme ayari
+└── TensorForge.spec              # PyInstaller paketleme ayari
 ```
 
 ## Kurulum
@@ -29,7 +29,7 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-`venv` zorunlu degildir; sadece bagimliliklari projeden izole tutmak icin onerilir. Bilgisayarda PyQt5, SymPy, Matplotlib ve diger paketler zaten kuruluysa uygulama dogrudan calisir. Son kullanici icin en pratik secenek ise `dist/Einstein Analyzer.app` dosyasidir; bu paket Python ortami veya `venv` gerektirmez.
+`venv` zorunlu degildir; sadece bagimliliklari projeden izole tutmak icin onerilir. Bilgisayarda PyQt5, SymPy, Matplotlib ve diger paketler zaten kuruluysa uygulama dogrudan calisir. Son kullanici icin en pratik secenek ise `dist/TensorForge.app` dosyasidir; bu paket Python ortami veya `venv` gerektirmez.
 
 ## Calistirma
 
@@ -65,7 +65,7 @@ macOS uygulama paketi icin:
 ./scripts/build_app.sh
 ```
 
-Paket ciktisi `dist/Einstein Analyzer.app` altinda olusur.
+Paket ciktisi `dist/TensorForge.app` altinda olusur.
 
 ## Notlar
 

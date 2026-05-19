@@ -1,2 +1,1 @@
-"""Einstein Analyzer application package."""
-
+"""TensorForge application package."""

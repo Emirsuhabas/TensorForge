@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="620" viewBox="0 0 1600 620">
+<style>.h{font-family:Arial,sans-serif;font-weight:700;fill:white;font-size:34px}.t{font-family:Arial,sans-serif;font-weight:700;fill:#1F2933;font-size:25px}.s{font-family:Arial,sans-serif;fill:#5B6770;font-size:19px}.n{font-family:Arial,sans-serif;font-weight:700;fill:#1F2933;font-size:22px}</style>
+<defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#0B559F"/></marker></defs>
+<rect width="1600" height="620" fill="white"/><rect x="25" y="25" width="1550" height="570" rx="24" fill="#FBFDFF" stroke="#B6C8DA" stroke-width="4"/><rect x="25" y="25" width="1550" height="74" rx="24" fill="#062F63"/><rect x="25" y="62" width="1550" height="37" fill="#062F63"/><circle cx="82" cy="62" r="33" fill="white"/><text x="82" y="74" text-anchor="middle" font-family="Arial" font-size="39" font-weight="700" fill="#062F63">Σ</text><text x="145" y="74" class="h">SİSTEM MİMARİSİ</text>
+<rect x="75" y="180" width="215" height="94" rx="16" fill="white" stroke="#B6C8DA" stroke-width="3"/>
+<text x="182.5" y="225.12" text-anchor="middle" class="t" font-size="23">Kullanıcı</text><text x="182.5" y="247.68" text-anchor="middle" class="s" font-size="17">metrik ve modül seçer</text>
+<rect x="348" y="180" width="215" height="94" rx="16" fill="white" stroke="#B6C8DA" stroke-width="3"/>
+<text x="455.5" y="225.12" text-anchor="middle" class="t" font-size="23">PyQt5 Arayüzü</text><text x="455.5" y="247.68" text-anchor="middle" class="s" font-size="17">AnaPencere</text>
+<line x1="290" y1="227.0" x2="348" y2="227.0" stroke="#0B559F" stroke-width="4" marker-end="url(#a)"/>
+<rect x="621" y="180" width="215" height="94" rx="16" fill="white" stroke="#D9822B" stroke-width="3"/>
+<text x="728.5" y="225.12" text-anchor="middle" class="t" font-size="23">Girdi Doğrulama</text><text x="728.5" y="247.68" text-anchor="middle" class="s" font-size="17">SymPy formatı</text>
+<line x1="563" y1="227.0" x2="621" y2="227.0" stroke="#0B559F" stroke-width="4" marker-end="url(#a)"/>
+<rect x="894" y="180" width="215" height="94" rx="16" fill="white" stroke="#0B559F" stroke-width="3"/>
+<text x="1001.5" y="225.12" text-anchor="middle" class="t" font-size="23">Hesaplama Motoru</text><text x="1001.5" y="247.68" text-anchor="middle" class="s" font-size="17">HesaplamaThread + SymPy</text>
+<line x1="836" y1="227.0" x2="894" y2="227.0" stroke="#0B559F" stroke-width="4" marker-end="url(#a)"/>
+<rect x="1167" y="180" width="215" height="94" rx="16" fill="white" stroke="#2E8B57" stroke-width="3"/>
+<text x="1274.5" y="225.12" text-anchor="middle" class="t" font-size="23">Sonuç Ekranı</text><text x="1274.5" y="247.68" text-anchor="middle" class="s" font-size="17">LaTeX render + validasyon</text>
+<line x1="1109" y1="227.0" x2="1167" y2="227.0" stroke="#0B559F" stroke-width="4" marker-end="url(#a)"/>
+<rect x="659" y="380" width="205" height="78" rx="16" fill="white" stroke="#2E8B57" stroke-width="3"/>
+<text x="761.5" y="417.44" text-anchor="middle" class="t" font-size="21">GR &amp; Curvature</text><text x="761.5" y="436.15999999999997" text-anchor="middle" class="s" font-size="15">Γ, Riemann, Ricci, Einstein</text>
+<line x1="1001.5" y1="274" x2="761.5" y2="380" stroke="#0B559F" stroke-width="4" marker-end="url(#a)"/>
+<rect x="900" y="380" width="205" height="78" rx="16" fill="white" stroke="#0E8BCB" stroke-width="3"/>
+<text x="1002.5" y="417.44" text-anchor="middle" class="t" font-size="21">T-Duality</text><text x="1002.5" y="436.15999999999997" text-anchor="middle" class="s" font-size="15">Buscher g’ ve B’</text>
+<line x1="1001.5" y1="274" x2="1002.5" y2="380" stroke="#0B559F" stroke-width="4" marker-end="url(#a)"/>
+<rect x="1141" y="380" width="205" height="78" rx="16" fill="white" stroke="#0E8BCB" stroke-width="3"/>
+<text x="1243.5" y="417.44" text-anchor="middle" class="t" font-size="21">Torsion</text><text x="1243.5" y="436.15999999999997" text-anchor="middle" class="s" font-size="15">T^k_ij</text>
+<line x1="1001.5" y1="274" x2="1243.5" y2="380" stroke="#0B559F" stroke-width="4" marker-end="url(#a)"/>
+<rect x="70" y="515" width="1460" height="48" rx="14" fill="#EEF5FC" stroke="#B6C8DA" stroke-width="3"/><text x="800" y="547" text-anchor="middle" class="n">Veri Akışı: Koordinatlar + metrik tensör → sembolik hesaplama → tensör sonuçları → görsel çıktı / test / paketleme</text>
+</svg>

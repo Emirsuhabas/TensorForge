@@ -2,6 +2,7 @@ import sys
 import os
 import logging
 import tempfile
+import html
 
 # ── Türkçe karakter içeren dizin yollarında Qt plugin hatasını düzelt ──
 # Qt, yol içindeki "ı" gibi karakterleri çözümleyemiyor, bu yüzden elle ayarlıyoruz.
@@ -29,10 +30,10 @@ from PyQt5.QtWidgets import (
     QLabel, QLineEdit, QPushButton, QSpinBox, QGridLayout,
     QGroupBox, QScrollArea, QFrame, QSplitter, QProgressBar, QMessageBox,
     QSizePolicy, QTabWidget, QComboBox, QCheckBox, QListWidget, QStackedWidget,
-    QTextEdit, QGraphicsDropShadowEffect
+    QTextEdit, QGraphicsDropShadowEffect, QListWidgetItem
 )
-from PyQt5.QtCore import Qt, QThread, pyqtSignal, QPropertyAnimation, QEasingCurve, QTimer
-from PyQt5.QtGui import QFont, QColor, QPalette, QIcon, QLinearGradient, QPainter, QPixmap
+from PyQt5.QtCore import Qt, QThread, pyqtSignal, QPropertyAnimation, QEasingCurve, QTimer, QSize, QMimeData
+from PyQt5.QtGui import QFont, QColor, QPalette, QIcon, QLinearGradient, QPainter, QPixmap, QImage, QFontMetrics
 
 import time
 import io
@@ -46,218 +47,212 @@ logger = logging.getLogger(__name__)
 
 DARK_STYLE = """
 QMainWindow {
-    background-color: #0d1117;
+    background-color: #111418;
 }
 QWidget {
-    color: #c9d1d9;
+    color: #d7dde5;
     font-family: 'Segoe UI', 'SF Pro Display', 'Helvetica Neue', sans-serif;
     font-size: 13px;
 }
 QGroupBox {
-    background-color: rgba(22, 27, 34, 0.6);
-    border: 1px solid rgba(48, 54, 61, 0.8);
-    border-radius: 16px;
-    margin-top: 18px;
-    padding: 24px 18px 18px 18px;
+    background-color: #171b20;
+    border: 1px solid #2a3038;
+    border-radius: 8px;
+    margin-top: 14px;
+    padding: 20px 14px 14px 14px;
     font-weight: bold;
-    font-size: 15px;
-    color: #a371f7;
+    font-size: 14px;
+    color: #8fb4d8;
 }
 QGroupBox::title {
     subcontrol-origin: margin;
-    left: 20px;
-    top: 5px;
-    padding: 4px 14px;
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 rgba(31, 111, 235, 0.8), stop:1 rgba(163, 113, 247, 0.8));
-    border-radius: 6px;
-    color: white;
+    left: 14px;
+    top: 3px;
+    padding: 2px 8px;
+    background-color: #171b20;
+    border-radius: 4px;
+    color: #8fb4d8;
 }
 QLineEdit {
-    background-color: #0d1117;
-    border: 1px solid #30363d;
-    border-radius: 8px;
+    background-color: #0f1216;
+    border: 1px solid #2a3038;
+    border-radius: 6px;
     padding: 8px 12px;
-    color: #f0f6fc;
+    color: #eef3f8;
     font-size: 14px;
-    selection-background-color: #1f6feb;
+    selection-background-color: #2f6f9f;
 }
 QLineEdit:focus {
-    border: 1px solid #58a6ff;
-    background-color: #0d1117;
+    border: 1px solid #6fa3c8;
+    background-color: #10151b;
 }
 QLineEdit:hover {
-    border: 1px solid #484f58;
+    border: 1px solid #3b4652;
 }
 QSpinBox {
-    background-color: #0d1117;
-    border: 1px solid #30363d;
-    border-radius: 8px;
+    background-color: #0f1216;
+    border: 1px solid #2a3038;
+    border-radius: 6px;
     padding: 8px 12px;
-    color: #f0f6fc;
+    color: #eef3f8;
     font-size: 14px;
 }
 QSpinBox:focus {
-    border: 1px solid #58a6ff;
+    border: 1px solid #6fa3c8;
 }
 QSpinBox::up-button, QSpinBox::down-button {
-    background-color: #21262d;
+    background-color: #20262d;
     border: none;
-    border-radius: 4px;
     width: 20px;
 }
 QSpinBox::up-button:hover, QSpinBox::down-button:hover {
-    background-color: #30363d;
+    background-color: #2a3038;
 }
 QPushButton#btnHesapla {
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-        stop:0 #238636, stop:1 #2ea043);
+    background-color: #2f6f9f;
     color: #ffffff;
-    border: none;
-    border-radius: 10px;
+    border: 1px solid #3f83b5;
+    border-radius: 6px;
     padding: 12px 32px;
     font-size: 15px;
     font-weight: bold;
     min-height: 20px;
 }
 QPushButton#btnHesapla:hover {
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-        stop:0 #2ea043, stop:1 #3fb950);
+    background-color: #3f83b5;
 }
 QPushButton#btnHesapla:pressed {
-    background-color: #238636;
+    background-color: #245a82;
 }
 QPushButton#btnHesapla:disabled {
-    background-color: #21262d;
-    color: #484f58;
+    background-color: #20262d;
+    color: #66707d;
+    border-color: #2a3038;
 }
 QPushButton#btnTemizle {
-    background-color: #21262d;
-    color: #c9d1d9;
-    border: 1px solid #30363d;
-    border-radius: 10px;
+    background-color: #20262d;
+    color: #d7dde5;
+    border: 1px solid #2a3038;
+    border-radius: 6px;
     padding: 12px 24px;
     font-size: 14px;
     font-weight: bold;
 }
 QPushButton#btnTemizle:hover {
-    background-color: #30363d;
-    border-color: #484f58;
+    background-color: #2a3038;
+    border-color: #3b4652;
 }
 QPushButton#btnOlustur {
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-        stop:0 #1f6feb, stop:1 #388bfd);
+    background-color: #29384a;
     color: #ffffff;
-    border: none;
-    border-radius: 8px;
+    border: 1px solid #3b5873;
+    border-radius: 6px;
     padding: 10px 20px;
     font-size: 13px;
     font-weight: bold;
 }
 QPushButton#btnOlustur:hover {
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-        stop:0 #388bfd, stop:1 #58a6ff);
+    background-color: #33485f;
 }
 QTextEdit {
-    background-color: #0d1117;
-    border: 1px solid #30363d;
-    border-radius: 10px;
+    background-color: #0f1216;
+    border: 1px solid #2a3038;
+    border-radius: 6px;
     padding: 12px;
-    color: #c9d1d9;
+    color: #d7dde5;
     font-family: 'JetBrains Mono', 'Fira Code', 'SF Mono', 'Consolas', monospace;
     font-size: 13px;
     line-height: 1.5;
 }
 QTabWidget::pane {
-    border: 1px solid #30363d;
-    border-radius: 10px;
-    background-color: #161b22;
+    border: 1px solid #2a3038;
+    border-radius: 6px;
+    background-color: #171b20;
     top: -1px;
 }
 QTabBar::tab {
-    background-color: #0d1117;
-    color: #8b949e;
-    border: 1px solid #30363d;
+    background-color: #111418;
+    color: #98a3af;
+    border: 1px solid #2a3038;
     border-bottom: none;
-    border-top-left-radius: 8px;
-    border-top-right-radius: 8px;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
     padding: 10px 20px;
     margin-right: 2px;
     font-weight: bold;
     font-size: 12px;
 }
 QTabBar::tab:selected {
-    background-color: #161b22;
-    color: #58a6ff;
-    border-bottom: 2px solid #58a6ff;
+    background-color: #171b20;
+    color: #8fb4d8;
+    border-bottom: 2px solid #8fb4d8;
 }
 QTabBar::tab:hover {
-    color: #c9d1d9;
-    background-color: #161b22;
+    color: #d7dde5;
+    background-color: #171b20;
 }
 QComboBox {
-    background-color: #0d1117;
-    border: 1px solid #30363d;
-    border-radius: 8px;
+    background-color: #0f1216;
+    border: 1px solid #2a3038;
+    border-radius: 6px;
     padding: 6px 12px;
-    color: #f0f6fc;
+    color: #eef3f8;
 }
 QComboBox::drop-down { border: none; }
 QCheckBox {
-    color: #8b949e;
+    color: #aab4bf;
     font-size: 13px;
 }
 QListWidget {
-    background-color: #161b22;
-    border: 1px solid #30363d;
-    border-radius: 10px;
+    background-color: #15191e;
+    border: 1px solid #2a3038;
+    border-radius: 6px;
     padding: 4px;
-    color: #8b949e;
+    color: #aab4bf;
     font-size: 14px;
     font-weight: bold;
 }
 QListWidget::item {
     padding: 10px;
-    border-radius: 6px;
+    border-radius: 4px;
     margin-bottom: 2px;
 }
 QListWidget::item:selected {
-    background-color: #1f6feb;
+    background-color: #2f6f9f;
     color: white;
 }
 QListWidget::item:hover:!selected {
-    background-color: #30363d;
+    background-color: #20262d;
 }
 QStackedWidget {
-    background-color: #0d1117;
+    background-color: #111418;
 }
 QProgressBar {
-    background-color: #21262d;
+    background-color: #20262d;
     border: none;
-    border-radius: 6px;
+    border-radius: 4px;
     height: 8px;
     text-align: center;
 }
 QProgressBar::chunk {
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-        stop:0 #1f6feb, stop:1 #a371f7);
-    border-radius: 6px;
+    background-color: #2f6f9f;
+    border-radius: 4px;
 }
 QScrollArea {
     border: none;
     background-color: transparent;
 }
 QScrollBar:vertical {
-    background-color: #0d1117;
+    background-color: #111418;
     width: 10px;
-    border-radius: 5px;
 }
 QScrollBar::handle:vertical {
-    background-color: #30363d;
-    border-radius: 5px;
+    background-color: #2a3038;
+    border-radius: 4px;
     min-height: 30px;
 }
 QScrollBar::handle:vertical:hover {
-    background-color: #484f58;
+    background-color: #3b4652;
 }
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
     height: 0;
@@ -265,15 +260,15 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
 QLabel#titleLabel {
     font-size: 22px;
     font-weight: bold;
-    color: #f0f6fc;
+    color: #eef3f8;
 }
 QLabel#subtitleLabel {
     font-size: 13px;
-    color: #8b949e;
+    color: #98a3af;
 }
 QLabel#sectionHeader {
     font-size: 13px;
-    color: #8b949e;
+    color: #98a3af;
     font-weight: bold;
 }
 """
@@ -281,23 +276,24 @@ QLabel#sectionHeader {
 # ─── Custom UI Bileşenleri ───────────────────────────────────────────────────
 
 class HoverButton(QPushButton):
-    def __init__(self, text, gradient_start="#21262d", gradient_end="#30363d", parent=None):
+    def __init__(self, text, gradient_start="#20262d", gradient_end="#20262d", parent=None):
         super().__init__(text, parent)
-        self.gradient_start = gradient_start
-        self.gradient_end = gradient_end
+        self.base_color = gradient_start
+        self.hover_color = gradient_end
         self.setCursor(Qt.PointingHandCursor)
         self.setStyleSheet(f"""
             QPushButton {{
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {self.gradient_start}, stop:1 {self.gradient_end});
-                color: #c9d1d9;
-                border: 1px solid #30363d;
-                border-radius: 8px;
+                background-color: {self.base_color};
+                color: #d7dde5;
+                border: 1px solid #2a3038;
+                border-radius: 6px;
                 padding: 10px;
                 font-weight: bold;
             }}
             QPushButton:hover {{
-                border: 1px solid #58a6ff;
-                color: white;
+                background-color: {self.hover_color};
+                border: 1px solid #4d657a;
+                color: #eef3f8;
             }}
         """)
         # Scale animation prep
@@ -309,10 +305,10 @@ class HoverButton(QPushButton):
         super().enterEvent(event)
         self.setStyleSheet(f"""
             QPushButton {{
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #1f6feb, stop:1 #388bfd);
-                color: white;
-                border: 1px solid #58a6ff;
-                border-radius: 8px;
+                background-color: {self.hover_color};
+                color: #eef3f8;
+                border: 1px solid #4d657a;
+                border-radius: 6px;
                 padding: 10px;
                 font-weight: bold;
             }}
@@ -322,10 +318,10 @@ class HoverButton(QPushButton):
         super().leaveEvent(event)
         self.setStyleSheet(f"""
             QPushButton {{
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {self.gradient_start}, stop:1 {self.gradient_end});
-                color: #c9d1d9;
-                border: 1px solid #30363d;
-                border-radius: 8px;
+                background-color: {self.base_color};
+                color: #d7dde5;
+                border: 1px solid #2a3038;
+                border-radius: 6px;
                 padding: 10px;
                 font-weight: bold;
             }}
@@ -338,15 +334,15 @@ class CardWidget(QWidget):
         self.layout.setContentsMargins(16, 16, 16, 16)
         self.setStyleSheet("""
             CardWidget {
-                background-color: rgba(22, 27, 34, 0.7);
-                border: 1px solid #30363d;
-                border-radius: 12px;
+                background-color: #171b20;
+                border: 1px solid #2a3038;
+                border-radius: 8px;
             }
         """)
         shadow = QGraphicsDropShadowEffect()
-        shadow.setBlurRadius(20)
-        shadow.setColor(QColor(0, 0, 0, 150))
-        shadow.setOffset(0, 8)
+        shadow.setBlurRadius(12)
+        shadow.setColor(QColor(0, 0, 0, 100))
+        shadow.setOffset(0, 4)
         self.setGraphicsEffect(shadow)
 
 # ─── Hesaplama Thread'i ──────────────────────────────────────────────────────
@@ -463,6 +459,45 @@ class HesaplamaThread(QThread):
         except Exception:
             return sp.simplify(expr)
 
+    @staticmethod
+    def buscher_transform(metric_matrix, b_ij, isometry_idx):
+        """Buscher T-duality transformation along a selected isometry direction."""
+        n = metric_matrix.rows
+        y = isometry_idx
+        g_prime = sp.Matrix.zeros(n, n)
+        b_prime = sp.Matrix.zeros(n, n)
+        gyy = metric_matrix[y, y]
+
+        if sp.simplify(gyy) == 0:
+            raise ValueError("İzometri yönündeki metrik bileşeni sıfır olamaz.")
+
+        for i in range(n):
+            for j in range(n):
+                if i == y and j == y:
+                    g_prime[i, j] = 1 / gyy
+                elif i == y:
+                    g_prime[i, j] = b_ij[y, j] / gyy
+                    b_prime[i, j] = metric_matrix[y, j] / gyy
+                elif j == y:
+                    g_prime[i, j] = b_ij[y, i] / gyy
+                    b_prime[i, j] = -metric_matrix[y, i] / gyy
+                else:
+                    g_prime[i, j] = metric_matrix[i, j] - (
+                        metric_matrix[y, i] * metric_matrix[y, j]
+                        - b_ij[y, i] * b_ij[y, j]
+                    ) / gyy
+                    b_prime[i, j] = b_ij[i, j] - (
+                        metric_matrix[y, i] * b_ij[y, j]
+                        - b_ij[y, i] * metric_matrix[y, j]
+                    ) / gyy
+
+        for i in range(n):
+            for j in range(n):
+                g_prime[i, j] = sp.simplify(g_prime[i, j])
+                b_prime[i, j] = sp.simplify(b_prime[i, j])
+
+        return g_prime, b_prime
+
     def run(self):
         try:
             start_time = time.time()
@@ -502,31 +537,11 @@ class HesaplamaThread(QThread):
                 try:
                     self.ilerleme.emit(2, "T-Duality (Buscher) katsayıları hesaplanıyor...")
                     y = self.isometry_idx
-                    g_prime = sp.Matrix.zeros(n, n)
-                    b_prime = sp.Matrix.zeros(n, n)
                     gyy = metric_matrix[y, y]
                     if sp.simplify(gyy) == 0:
                         self.hata.emit(f"İzometri yönündeki metrik bileşeni g_{{{coords[y]}{coords[y]}}} sıfır olamaz!\nBuscher dönüşümü için g_kk ≠ 0 gereklidir.")
                         return
-                    for i in range(n):
-                        for j in range(n):
-                            if i == y and j == y:
-                                g_prime[i, j] = 1 / gyy
-                            elif i == y:
-                                g_prime[i, j] = self.b_ij[y, j] / gyy
-                                b_prime[i, j] = metric_matrix[y, j] / gyy
-                            elif j == y:
-                                g_prime[i, j] = self.b_ij[i, y] / gyy
-                                b_prime[i, j] = -metric_matrix[i, y] / gyy
-                            else:
-                                g_prime[i, j] = metric_matrix[i, j] - (metric_matrix[y, i]*metric_matrix[y, j] - self.b_ij[y, i]*self.b_ij[y, j]) / gyy
-                                b_prime[i, j] = self.b_ij[i, j] - (metric_matrix[y, i]*self.b_ij[y, j] - self.b_ij[y, i]*metric_matrix[y, j]) / gyy
-                    
-                    # Simplify
-                    for i in range(n):
-                        for j in range(n):
-                            g_prime[i, j] = sp.simplify(g_prime[i, j])
-                            b_prime[i, j] = sp.simplify(b_prime[i, j])
+                    g_prime, b_prime = self.buscher_transform(metric_matrix, self.b_ij, y)
                     
                     duality_text = f"Seçilen İzometri Yönü: ${sp.latex(coords[y])}$ \\\\\\\\\n"
                     duality_text += f"$g'_{{ij}} = {sp.latex(g_prime)}$ \\\\\\\\\n"
@@ -1071,9 +1086,9 @@ class HesaplamaThread(QThread):
             metric_str = str(metric_matrix)
             diag = list(metric_matrix.diagonal())
             minkowski_diag = [sp.Integer(-1), sp.Integer(1), sp.Integer(1), sp.Integer(1)]
-            if "exp(2*H*t)" in metric_str and n == 4:
+            if "exp(2*H*t)" in metric_str and n in (4, 11):
                 is_desitter = True
-            elif "2*M/r" in metric_str and n == 4:
+            elif ("2*M/r" in metric_str and n == 4) or ("mu/r**2" in metric_str and n == 5):
                 is_schwarzschild = True
             elif n == 4 and all(sp.simplify(diag[i] - minkowski_diag[i]) == 0 for i in range(4)):
                 is_minkowski = True
@@ -1095,14 +1110,15 @@ class HesaplamaThread(QThread):
                 else:
                     validation_msg = "Validation Failed ✗ (Schwarzschild: R != 0)"
             elif is_desitter:
-                # Ricci scalar = 12*H**2
+                # In D-dimensional de Sitter space, Ricci scalar is D(D-1)H**2.
                 from sympy import symbols
                 H = symbols('H', real=self.assumptions, positive=self.assumptions)
-                if sp.simplify(ricci_scalar - 12*H**2) == 0 or '12*H**2' in str(ricci_scalar) or '12.0*H**2' in str(ricci_scalar):
+                expected_scalar = n * (n - 1) * H**2
+                if sp.simplify(ricci_scalar - expected_scalar) == 0 or str(expected_scalar) in str(ricci_scalar):
                     validation_passed = True
-                    validation_msg = "Validation Passed ✓ (de Sitter: R = 12H²)"
+                    validation_msg = f"Validation Passed ✓ ({n}D de Sitter: R = {sp.latex(expected_scalar)})"
                 else:
-                    validation_msg = f"Validation Failed ✗ (de Sitter: R != 12H², R={ricci_scalar})"
+                    validation_msg = f"Validation Failed ✗ ({n}D de Sitter: R != {expected_scalar}, R={ricci_scalar})"
             else:
                 validation_passed = True
                 validation_msg = "Özel Metrik (Doğrulama Atlandı)"
@@ -1129,7 +1145,7 @@ class HesaplamaThread(QThread):
 class AnaPencere(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Einstein Analyzer")
+        self.setWindowTitle("TensorForge")
         self.setMinimumSize(920, 640)
         self.resize(1180, 760)
         self.metrik_inputs = []
@@ -1158,7 +1174,7 @@ class AnaPencere(QMainWindow):
         header_layout.setContentsMargins(8, 0, 0, 0)
         header_layout.setSpacing(0)
 
-        emoji_title = QLabel("Einstein Analyzer")
+        emoji_title = QLabel("TensorForge")
         emoji_title.setObjectName("titleLabel")
         header_layout.addWidget(emoji_title)
         main_layout.addWidget(header)
@@ -1171,10 +1187,11 @@ class AnaPencere(QMainWindow):
         # ════════════ MODÜL MENÜSÜ ════════════
         self.modul_menu = QListWidget()
         self.modul_menu.setFixedWidth(170)
+        self.module_mode = 0
         self.modul_menu.addItems([
-            "📐  Temel GR & Eğrilik", 
-            "🔄  T-Duality (Buscher)", 
-            "🌀  Torsiyon & Bağlantı"
+            "GR & Curvature", 
+            "T-Duality",
+            "Torsion"
         ])
         self.modul_menu.currentRowChanged.connect(self._module_changed)
         splitter.addWidget(self.modul_menu)
@@ -1186,7 +1203,7 @@ class AnaPencere(QMainWindow):
         left_layout.setSpacing(10)
 
         # ── Boyut ve Koordinat ──
-        params_group = QGroupBox("🌌  Uzay Parametreleri")
+        params_group = QGroupBox("Uzay Parametreleri")
         params_layout = QVBoxLayout(params_group)
         params_layout.setSpacing(10)
 
@@ -1194,22 +1211,25 @@ class AnaPencere(QMainWindow):
         preset_grid = QGridLayout()
         preset_grid.setSpacing(6)
         
-        btn_mins = HoverButton("Minkowski", "#6e40c9", "#8957e5")
+        btn_mins = HoverButton("4D Minkowski", "#20262d", "#2a3440")
         btn_mins.clicked.connect(lambda: self._apply_preset(1))
         
-        btn_schw = HoverButton("Schwarzschild", "#1f6feb", "#388bfd")
+        btn_schw = HoverButton("4D Schwarzschild", "#20262d", "#2a3440")
         btn_schw.clicked.connect(lambda: self._apply_preset(2))
         
-        btn_flrw = HoverButton("FLRW", "#238636", "#2ea043")
-        btn_flrw.clicked.connect(lambda: self._apply_preset(3))
+        btn_ds_4d = HoverButton("4D de Sitter", "#20262d", "#2a3440")
+        btn_ds_4d.clicked.connect(lambda: self._apply_preset(3))
         
-        btn_ds = HoverButton("de Sitter", "#9e6a03", "#d29922")
-        btn_ds.clicked.connect(lambda: self._apply_preset(4))
+        btn_tangherlini = HoverButton("5D Black Hole", "#20262d", "#2a3440")
+        btn_tangherlini.clicked.connect(lambda: self._apply_preset(4))
+
+        btn_ds_11d = HoverButton("11D de Sitter", "#20262d", "#2a3440")
+        btn_ds_11d.clicked.connect(lambda: self._apply_preset(5))
         
-        btn_custom = HoverButton("Özel", "#21262d", "#30363d")
+        btn_custom = HoverButton("Özel", "#20262d", "#2a3440")
         btn_custom.clicked.connect(lambda: self._apply_preset(0))
 
-        preset_buttons = [btn_mins, btn_schw, btn_flrw, btn_ds, btn_custom]
+        preset_buttons = [btn_mins, btn_schw, btn_ds_4d, btn_tangherlini, btn_ds_11d, btn_custom]
         for idx, button in enumerate(preset_buttons):
             button.setMinimumHeight(36)
             preset_grid.addWidget(button, idx // 3, idx % 3)
@@ -1219,7 +1239,7 @@ class AnaPencere(QMainWindow):
         # Boyut satırı
         dim_row = QHBoxLayout()
         dim_label = QLabel("Boyut (n):")
-        dim_label.setStyleSheet("font-weight: bold; color: #c9d1d9;")
+        dim_label.setStyleSheet("font-weight: bold; color: #d7dde5;")
         self.spin_boyut = QSpinBox()
         self.spin_boyut.setRange(2, 11)
         self.spin_boyut.setValue(2)
@@ -1229,7 +1249,7 @@ class AnaPencere(QMainWindow):
         dim_row.addWidget(self.spin_boyut)
         
         self.lbl_dim_warning = QLabel("High-dimensional symbolic tensor calculations may take a long time.")
-        self.lbl_dim_warning.setStyleSheet("color: #d29922; font-size: 11px;")
+        self.lbl_dim_warning.setStyleSheet("color: #c9a15d; font-size: 11px;")
         self.lbl_dim_warning.setWordWrap(True)
         self.lbl_dim_warning.setVisible(False)
         dim_row.addWidget(self.lbl_dim_warning)
@@ -1240,7 +1260,7 @@ class AnaPencere(QMainWindow):
         # Koordinat satırı
         coord_row = QHBoxLayout()
         coord_label = QLabel("Koordinatlar:")
-        coord_label.setStyleSheet("font-weight: bold; color: #c9d1d9;")
+        coord_label.setStyleSheet("font-weight: bold; color: #d7dde5;")
         self.txt_koordinat = QLineEdit()
         self.txt_koordinat.setPlaceholderText("Örn: r, theta  veya  t, r, theta, phi")
         self.txt_koordinat.setToolTip("Koordinat formatı: virgülle ayrılmış semboller. Örn: t, r, theta, phi")
@@ -1251,11 +1271,11 @@ class AnaPencere(QMainWindow):
         # Bilgilendirme ve Yardım satırı (görünür text ve buton)
         help_row = QHBoxLayout()
         self.lbl_coord_hint = QLabel("Format: SymPy/Python syntax → use *, **, sin(), cos(), exp(), a(t)")
-        self.lbl_coord_hint.setStyleSheet("color: #8b949e; font-size: 11px; padding-top: 2px;")
+        self.lbl_coord_hint.setStyleSheet("color: #98a3af; font-size: 11px; padding-top: 2px;")
         self.lbl_coord_hint.setWordWrap(True)
         
         self.btn_help = QPushButton("Yardım / Format")
-        self.btn_help.setStyleSheet("background-color: #21262d; color: #58a6ff; font-weight: bold; padding: 4px 10px; border: 1px solid #30363d; border-radius: 6px;")
+        self.btn_help.setStyleSheet("background-color: #20262d; color: #8fb4d8; font-weight: bold; padding: 4px 10px; border: 1px solid #2a3038; border-radius: 6px;")
         self.btn_help.setCursor(Qt.PointingHandCursor)
         self.btn_help.clicked.connect(self._show_help_dialog)
         self.btn_help.setToolTip("Giriş Formatı Yardım Pop-up'ını Aç")
@@ -1273,12 +1293,12 @@ class AnaPencere(QMainWindow):
 
         # Custom Header inside QGroupBox for title and "?" button side-by-side
         metrik_title_row = QHBoxLayout()
-        title_lbl = QLabel("📐  Metric Tensor (g_ij)")
-        title_lbl.setStyleSheet("font-weight: bold; color: #c9d1d9; font-size: 14px;")
+        title_lbl = QLabel("Metric Tensor (g_ij)")
+        title_lbl.setStyleSheet("font-weight: bold; color: #d7dde5; font-size: 14px;")
         
         self.btn_help_metric_title = QPushButton("?")
         self.btn_help_metric_title.setFixedSize(20, 20)
-        self.btn_help_metric_title.setStyleSheet("background-color: #21262d; color: #58a6ff; font-weight: bold; font-size: 12px; border: 1px solid #30363d; border-radius: 10px;")
+        self.btn_help_metric_title.setStyleSheet("background-color: #20262d; color: #8fb4d8; font-weight: bold; font-size: 12px; border: 1px solid #2a3038; border-radius: 10px;")
         self.btn_help_metric_title.clicked.connect(self._show_help_dialog)
         self.btn_help_metric_title.setCursor(Qt.PointingHandCursor)
         self.btn_help_metric_title.setToolTip("Metrik giriş formatı kurallarını ve geçerli SymPy sözdizimini göster")
@@ -1290,7 +1310,7 @@ class AnaPencere(QMainWindow):
 
         # Oluştur butonu satırı
         btn_row = QHBoxLayout()
-        self.btn_olustur = QPushButton("🔄  Matris Oluştur")
+        self.btn_olustur = QPushButton("Matris Oluştur")
         self.btn_olustur.setObjectName("btnOlustur")
         self.btn_olustur.clicked.connect(self.matris_olustur)
         self.btn_olustur.setCursor(Qt.PointingHandCursor)
@@ -1298,10 +1318,10 @@ class AnaPencere(QMainWindow):
         btn_row.addWidget(self.btn_olustur)
         
         # Metric Help Button (near metric matrix input section)
-        self.btn_help_metric = HoverButton("?", "#21262d", "#30363d")
+        self.btn_help_metric = HoverButton("?", "#20262d", "#2a3440")
         self.btn_help_metric.setToolTip("Metrik giriş formatı kurallarını ve geçerli SymPy sözdizimini göster")
         self.btn_help_metric.setFixedSize(24, 24)
-        self.btn_help_metric.setStyleSheet("font-weight: bold; font-size: 14px; border-radius: 12px; border: 1px solid #30363d;")
+        self.btn_help_metric.setStyleSheet("font-weight: bold; font-size: 14px; border-radius: 12px; border: 1px solid #2a3038;")
         self.btn_help_metric.clicked.connect(self._show_help_dialog)
         btn_row.addWidget(self.btn_help_metric)
         
@@ -1326,7 +1346,7 @@ class AnaPencere(QMainWindow):
         
         # Format Info Field (Read-only format hint under the metric matrix input)
         self.lbl_metrik_hint = QLabel("Format İpucu: Çarpım için '*', Kuvvet için '**' kullanın (Örn: r**2, sin(theta)**2)")
-        self.lbl_metrik_hint.setStyleSheet("color: #8b949e; font-size: 11px; padding: 4px;")
+        self.lbl_metrik_hint.setStyleSheet("color: #98a3af; font-size: 11px; padding: 4px;")
         self.lbl_metrik_hint.setWordWrap(True)
         self.lbl_metrik_hint.setToolTip("SymPy formatında geçerli matematik ifadeleri girin.")
         metrik_inner_layout.addWidget(self.lbl_metrik_hint)
@@ -1334,17 +1354,17 @@ class AnaPencere(QMainWindow):
         left_layout.addWidget(metrik_group)
 
         # ── T-Duality Panel ──
-        self.t_duality_group = QGroupBox("🔄  T-Duality (Buscher Transformation)")
+        self.t_duality_group = QGroupBox("T-Duality (Buscher Transformation)")
         t_layout = QVBoxLayout(self.t_duality_group)
         t_layout.setSpacing(10)
         
         # Section 2: Kalb-Ramond Field
         bfield_header = QLabel("Kalb–Ramond Field (B_ij)")
-        bfield_header.setStyleSheet("color: #a371f7; font-weight: bold; font-size: 14px;")
+        bfield_header.setStyleSheet("color: #8fb4d8; font-weight: bold; font-size: 14px;")
         bfield_header.setToolTip("Antisymmetric 2-form field used in string theory and T-duality")
         
         bfield_subtitle = QLabel("Antisymmetric tensor required for T-duality")
-        bfield_subtitle.setStyleSheet("color: #8b949e; font-size: 12px;")
+        bfield_subtitle.setStyleSheet("color: #98a3af; font-size: 12px;")
         bfield_subtitle.setWordWrap(True)
         
         t_layout.addWidget(bfield_header)
@@ -1370,101 +1390,57 @@ class AnaPencere(QMainWindow):
         t_layout.addLayout(b_btns)
         
         self.lbl_b_validation = QLabel("")
-        self.lbl_b_validation.setStyleSheet("color: #8b949e; font-size: 12px;")
+        self.lbl_b_validation.setStyleSheet("color: #98a3af; font-size: 12px;")
         t_layout.addWidget(self.lbl_b_validation)
         
         # Section 3: Isometry Direction
         t_combo_row = QHBoxLayout()
         t_combo_lbl = QLabel("Isometry Direction:")
-        t_combo_lbl.setStyleSheet("font-weight: bold; color: #c9d1d9;")
+        t_combo_lbl.setStyleSheet("font-weight: bold; color: #d7dde5;")
         self.combo_isometry = QComboBox()
         t_combo_row.addWidget(t_combo_lbl)
         t_combo_row.addWidget(self.combo_isometry, 1)
         t_layout.addLayout(t_combo_row)
         
         # Section 4: Run Buscher Transformation
-        self.btn_run_buscher = QPushButton("⚡  Run Buscher Transformation")
+        self.btn_run_buscher = QPushButton("Run Buscher Transformation")
         self.btn_run_buscher.setObjectName("btnRunBuscher")
         self.btn_run_buscher.clicked.connect(self.hesapla)
         self.btn_run_buscher.setCursor(Qt.PointingHandCursor)
-        self.btn_run_buscher.setStyleSheet("background-color: #a371f7; color: white; font-weight: bold;")
+        self.btn_run_buscher.setStyleSheet("background-color: #29384a; color: white; border: 1px solid #3b5873; border-radius: 6px; padding: 8px 12px; font-weight: bold;")
         t_layout.addWidget(self.btn_run_buscher)
         
         self.t_duality_group.setVisible(False)
         left_layout.addWidget(self.t_duality_group)
 
         # ── Torsiyon & Bağlantı Text ──
-        self.torsion_group = QGroupBox("🌀  Affine Bağlantı Γᵏᵢⱼ (Opsiyonel)")
+        self.torsion_group = QGroupBox("Affine Bağlantı Γᵏᵢⱼ (Opsiyonel)")
         torsion_layout = QVBoxLayout(self.torsion_group)
-        torsion_hint = QLabel("Sıfırdan farklı bileşenleri satır satır girin (örn: Gamma^0_12 = r)")
-        torsion_hint.setStyleSheet("color: #8b949e; font-size: 13px;")
+        torsion_hint = QLabel(
+            "Levi-Civita dışındaki bağlantı bileşenlerini girin. "
+            "Boş bırakılırsa standart GR varsayımıyla torsiyon sıfır çıkar."
+        )
+        torsion_hint.setStyleSheet("color: #98a3af; font-size: 13px;")
         torsion_hint.setWordWrap(True)
         torsion_layout.addWidget(torsion_hint)
         self.txt_connection = QTextEdit()
-        self.txt_connection.setPlaceholderText("Boş bırakılırsa Levi-Civita bağlantısı (sıfır torsiyon) kullanılır...")
-        self.txt_connection.setMaximumHeight(100)
+        self.txt_connection.setPlaceholderText("Örn:\nGamma^0_12 = r\nGamma^0_21 = -r")
+        self.txt_connection.setMinimumHeight(120)
+        self.txt_connection.setMaximumHeight(170)
         torsion_layout.addWidget(self.txt_connection)
         self.torsion_group.setVisible(False)
         left_layout.addWidget(self.torsion_group)
-
-        # ── Seçmeli Hesaplama Panel ──
-        self.selective_group = QGroupBox("⚙️  Seçmeli Hesaplama (Selective Computation)")
-        sel_layout = QVBoxLayout(self.selective_group)
-        sel_layout.setSpacing(6)
-        
-        # Hepsini Seç Checkbox
-        self.chk_all = QCheckBox("Hepsini Seç / Kaldır (Select All / Clear)")
-        self.chk_all.setStyleSheet("font-weight: bold; color: #58a6ff;")
-        self.chk_all.setChecked(True)
-        self.chk_all.stateChanged.connect(self._toggle_all_checkboxes)
-        sel_layout.addWidget(self.chk_all)
-        
-        # Grid of Checkboxes
-        grid_widget = QWidget()
-        grid_lay = QGridLayout(grid_widget)
-        grid_lay.setSpacing(4)
-        grid_lay.setContentsMargins(0, 0, 0, 0)
-        
-        self.module_checkboxes = {}
-        cb_definitions = [
-            ('christoffel', "Levi-Civita / Christoffel Sembolleri"),
-            ('torsion', "Torsiyon & Torsiyon İnvariantları"),
-            ('riemann', "Riemann Tensörü"),
-            ('riemann_low', "Alt İndisli Riemann"),
-            ('ricci', "Ricci Tensörü"),
-            ('ricci_scalar', "Ricci Skaleri"),
-            ('einstein', "Einstein Tensörü"),
-            ('kretschmann', "Kretschmann Skaleri"),
-            ('schouten', "Schouten Tensörü"),
-            ('weyl', "Weyl Tensörü"),
-            ('invariants', "Genel İnvariantlar"),
-            ('pontryagin', "Chern-Pontryagin Skaleri"),
-            ('geodezik', "Geodezik Denklemleri")
-        ]
-        
-        for idx, (key, label) in enumerate(cb_definitions):
-            cb = QCheckBox(label)
-            cb.setChecked(True)
-            cb.setStyleSheet("color: #c9d1d9; font-size: 11px;")
-            cb.stateChanged.connect(self._on_checkbox_changed)
-            self.module_checkboxes[key] = cb
-            row = idx // 2
-            col = idx % 2
-            grid_lay.addWidget(cb, row, col)
-            
-        sel_layout.addWidget(grid_widget)
-        left_layout.addWidget(self.selective_group)
 
         # ── Butonlar ──
         btn_layout = QHBoxLayout()
         btn_layout.setSpacing(10)
 
-        self.btn_hesapla = QPushButton("⚡  Hesapla")
+        self.btn_hesapla = QPushButton("Hesapla")
         self.btn_hesapla.setObjectName("btnHesapla")
         self.btn_hesapla.clicked.connect(self.hesapla)
         self.btn_hesapla.setCursor(Qt.PointingHandCursor)
 
-        self.btn_temizle = QPushButton("🗑  Temizle")
+        self.btn_temizle = QPushButton("Temizle")
         self.btn_temizle.setObjectName("btnTemizle")
         self.btn_temizle.clicked.connect(self.temizle)
         self.btn_temizle.setCursor(Qt.PointingHandCursor)
@@ -1489,11 +1465,11 @@ class AnaPencere(QMainWindow):
         
         self.chk_hide_zero = QCheckBox("Hide zero components")
         self.chk_hide_zero.setChecked(True)
-        self.chk_hide_zero.setStyleSheet("padding-left: 4px; color: #8b949e;")
+        self.chk_hide_zero.setStyleSheet("padding-left: 4px; color: #98a3af;")
         left_layout.addWidget(self.chk_hide_zero)
 
         self.lbl_durum = QLabel("")
-        self.lbl_durum.setStyleSheet("color: #8b949e; font-size: 12px; padding-left: 4px;")
+        self.lbl_durum.setStyleSheet("color: #98a3af; font-size: 12px; padding-left: 4px;")
         self.lbl_durum.setVisible(False)
         left_layout.addWidget(self.lbl_durum)
 
@@ -1513,14 +1489,14 @@ class AnaPencere(QMainWindow):
         top_right_layout = QHBoxLayout()
         top_right_layout.addStretch()
 
-        self.btn_export = QPushButton("📄 LaTeX Kopyala")
+        self.btn_export = QPushButton("LaTeX Kopyala")
         self.btn_export.clicked.connect(self._export_latex)
-        self.btn_export.setStyleSheet("background-color: #21262d; color: #c9d1d9; border: 1px solid #30363d; border-radius: 6px; padding: 6px 16px; font-weight: bold;")
+        self.btn_export.setStyleSheet("background-color: #20262d; color: #d7dde5; border: 1px solid #2a3038; border-radius: 6px; padding: 6px 16px; font-weight: bold;")
         self.btn_export.setCursor(Qt.PointingHandCursor)
         self.btn_export.setEnabled(False) # Sadece hesaplandıktan sonra açılacak
         
         self.lbl_calc_time = QLabel("")
-        self.lbl_calc_time.setStyleSheet("color: #8b949e; font-size: 13px; font-weight: bold;")
+        self.lbl_calc_time.setStyleSheet("color: #98a3af; font-size: 13px; font-weight: bold;")
         self.lbl_validation = QLabel("")
         self.lbl_validation.setWordWrap(True)
         
@@ -1536,11 +1512,27 @@ class AnaPencere(QMainWindow):
         tab_layout.setContentsMargins(0,0,0,0)
         tab_layout.setSpacing(10)
         
+        result_nav = QWidget()
+        result_nav.setFixedWidth(180)
+        result_nav_layout = QVBoxLayout(result_nav)
+        result_nav_layout.setContentsMargins(0, 0, 0, 0)
+        result_nav_layout.setSpacing(6)
+
+        self.chk_all_results = QCheckBox("Tümünü Hesapla")
+        self.chk_all_results.setChecked(True)
+        self.chk_all_results.setStyleSheet(
+            "font-weight: bold; color: #8fb4d8; padding: 8px 10px; "
+            "background-color: #15191e; border: 1px solid #2a3038; border-radius: 6px;"
+        )
+        self.chk_all_results.stateChanged.connect(self._toggle_all_result_checkboxes)
+        result_nav_layout.addWidget(self.chk_all_results)
+
         self.list_widget = QListWidget()
-        self.list_widget.setFixedWidth(155)
+        self.list_widget.setFixedWidth(180)
         self.stack_widget = QStackedWidget()
         
-        tab_layout.addWidget(self.list_widget)
+        result_nav_layout.addWidget(self.list_widget, 1)
+        tab_layout.addWidget(result_nav)
         tab_layout.addWidget(self.stack_widget, 1)
 
         self.list_widget.currentRowChanged.connect(self.stack_widget.setCurrentIndex)
@@ -1564,12 +1556,31 @@ class AnaPencere(QMainWindow):
             "Geodezik Denklem": ("geodezik", "Geodezik Diferansiyel Denklemi"),
             "T-Duality (Buscher)": ("buscher", "T-Duality Dönüşümleri g'ᵢⱼ, B'ᵢⱼ"),
         }
+        self.gr_result_keys = {
+            "christoffel", "riemann", "riemann_low", "ricci", "ricci_scalar",
+            "einstein", "schouten", "weyl", "kretschmann", "pontryagin",
+            "invariants", "geodezik"
+        }
+        self.t_duality_result_keys = {"buscher"}
+        self.torsion_result_keys = {"christoffel", "torsion", "torsion_scalars"}
 
         self.image_labels = {}
+        self.result_checkboxes = {}
+        self.result_items = {}
         self.raw_results = {} # Dışa aktarma için çiğ metinler
         for tab_name, (key, desc) in self.tab_data.items():
-            # Yan menüye isim ekle
-            self.list_widget.addItem(tab_name)
+            item = QListWidgetItem()
+            item.setSizeHint(QSize(176, 38))
+            self.list_widget.addItem(item)
+            self.result_items[key] = item
+
+            cb_result = QCheckBox(tab_name)
+            cb_result.setChecked(True)
+            cb_result.setStyleSheet("QCheckBox { color: #d7dde5; font-weight: bold; padding-left: 4px; }")
+            cb_result.stateChanged.connect(self._on_result_checkbox_changed)
+            cb_result.clicked.connect(lambda _checked=False, _item=item: self.list_widget.setCurrentItem(_item))
+            self.result_checkboxes[key] = cb_result
+            self.list_widget.setItemWidget(item, cb_result)
             
             # Stack paneline eklenecek içerik sayfası
             page_widget = QWidget()
@@ -1581,24 +1592,13 @@ class AnaPencere(QMainWindow):
             card = CardWidget()
             card_layout = card.layout
             
-            # Header layout for Title + Copy Button
+            # Header layout for Title
             header_layout = QHBoxLayout()
             title_label = QLabel(desc)
-            title_label.setStyleSheet("color: #a371f7; font-weight: bold; font-size: 16px;")
+            title_label.setStyleSheet("color: #8fb4d8; font-weight: bold; font-size: 16px;")
             title_label.setWordWrap(True)
             header_layout.addWidget(title_label)
             header_layout.addStretch()
-            
-            btn_copy = QPushButton("Copy LaTeX")
-            btn_copy.setStyleSheet("background-color: #21262d; color: #c9d1d9; border: 1px solid #30363d; border-radius: 4px; padding: 4px 8px; font-weight: bold;")
-            btn_copy.setCursor(Qt.PointingHandCursor)
-            
-            # Helper lambda to copy specific text
-            def make_copy_func(key_name):
-                return lambda: QApplication.clipboard().setText(self.raw_results.get(key_name, ""))
-            btn_copy.clicked.connect(make_copy_func(key))
-            
-            header_layout.addWidget(btn_copy)
             card_layout.addLayout(header_layout)
 
             scroll_area = QScrollArea()
@@ -1630,6 +1630,8 @@ class AnaPencere(QMainWindow):
 
         # ── Preset Yükleyici Formatı ──
         self._apply_preset(0)
+        self.modul_menu.setCurrentRow(0)
+        self._apply_module_result_scope()
 
     # ── Sidebar Modül Seçimi ──
 
@@ -1637,18 +1639,18 @@ class AnaPencere(QMainWindow):
         if hasattr(self, 'lbl_dim_warning'):
             self.lbl_dim_warning.setVisible(value > 6)
         if value > 6:
-            heavy_keys = ['weyl', 'kretschmann', 'pontryagin']
+            heavy_keys = ['riemann_low', 'weyl', 'kretschmann', 'pontryagin', 'invariants']
             uncheck_occurred = False
             for key in heavy_keys:
-                if hasattr(self, 'module_checkboxes') and key in self.module_checkboxes:
-                    if self.module_checkboxes[key].isChecked():
-                        self.module_checkboxes[key].setChecked(False)
+                if hasattr(self, 'result_checkboxes') and key in self.result_checkboxes:
+                    if self.result_checkboxes[key].isChecked():
+                        self.result_checkboxes[key].setChecked(False)
                         uncheck_occurred = True
             if uncheck_occurred:
                 QMessageBox.information(
                     self, 
                     "Yüksek Boyut Uyarısı", 
-                    f"Boyut {value} olarak seçildi.\n\nYüksek boyutlu sembolik hesaplamalarda performansı korumak için Weyl, Kretschmann ve Chern-Pontryagin hesaplamaları otomatik olarak devre dışı bırakıldı. İsterseniz bunları manuel olarak tekrar seçebilirsiniz."
+                    f"Boyut {value} olarak seçildi.\n\nYüksek boyutlu sembolik hesaplamalarda performansı korumak için alt indisli Riemann ve ağır invariant hesapları otomatik olarak devre dışı bırakıldı. İsterseniz bunları manuel olarak tekrar seçebilirsiniz."
                 )
 
     def _show_help_dialog(self):
@@ -1657,17 +1659,17 @@ class AnaPencere(QMainWindow):
         msg.setIcon(QMessageBox.Information)
         msg.setStyleSheet("""
             QMessageBox {
-                background-color: #161b22;
-                color: #c9d1d9;
+                background-color: #171b20;
+                color: #d7dde5;
             }
             QLabel {
-                color: #c9d1d9;
+                color: #d7dde5;
                 font-size: 13px;
             }
             QPushButton {
-                background-color: #21262d;
-                color: #c9d1d9;
-                border: 1px solid #30363d;
+                background-color: #20262d;
+                color: #d7dde5;
+                border: 1px solid #2a3038;
                 border-radius: 6px;
                 padding: 6px 12px;
                 min-width: 80px;
@@ -1676,7 +1678,7 @@ class AnaPencere(QMainWindow):
         """)
         
         text = (
-            "✨ GEÇERLİ GİRİŞ FORMATI (VALID SYMPY INPUT FORMAT)\n\n"
+            "GEÇERLİ GİRİŞ FORMATI (VALID SYMPY INPUT FORMAT)\n\n"
             "Kurallar:\n"
             "• Üs alma (kuvvet) işlemleri için her zaman ** kullanın (NOT ^)\n"
             "• Çarpma işlemleri için her zaman * kullanın (implicit multiplication is not allowed)\n"
@@ -1697,38 +1699,82 @@ class AnaPencere(QMainWindow):
         msg.setText(text)
         msg.exec_()
 
-    def _toggle_all_checkboxes(self, state):
-        if hasattr(self, '_toggling_all') and self._toggling_all:
+    def _toggle_all_result_checkboxes(self, state):
+        if getattr(self, '_toggling_all_results', False):
             return
-        self._toggling_all = True
+        self._toggling_all_results = True
         checked = (state == Qt.Checked)
-        for cb in self.module_checkboxes.values():
-            cb.setChecked(checked)
-        self._toggling_all = False
+        for cb in self.result_checkboxes.values():
+            if cb.isEnabled():
+                cb.setChecked(checked)
+        self._toggling_all_results = False
 
-    def _on_checkbox_changed(self, state):
-        if hasattr(self, '_toggling_all') and self._toggling_all:
+    def _on_result_checkbox_changed(self, state):
+        if getattr(self, '_toggling_all_results', False):
             return
-        self._toggling_all = True
-        all_checked = all(cb.isChecked() for cb in self.module_checkboxes.values())
-        all_unchecked = all(not cb.isChecked() for cb in self.module_checkboxes.values())
+        enabled_boxes = [cb for cb in self.result_checkboxes.values() if cb.isEnabled()]
+        if not enabled_boxes:
+            return
+        self._toggling_all_results = True
+        all_checked = all(cb.isChecked() for cb in enabled_boxes)
+        all_unchecked = all(not cb.isChecked() for cb in enabled_boxes)
         if all_checked:
-            self.chk_all.setCheckState(Qt.Checked)
+            self.chk_all_results.setCheckState(Qt.Checked)
         elif all_unchecked:
-            self.chk_all.setCheckState(Qt.Unchecked)
+            self.chk_all_results.setCheckState(Qt.Unchecked)
         else:
-            self.chk_all.setCheckState(Qt.PartiallyChecked)
-        self._toggling_all = False
+            self.chk_all_results.setCheckState(Qt.PartiallyChecked)
+        self._toggling_all_results = False
 
     def get_selected_keys(self):
         selected = set()
-        if hasattr(self, 'module_checkboxes'):
-            for key, cb in self.module_checkboxes.items():
-                if cb.isChecked():
+        if hasattr(self, 'result_checkboxes'):
+            for key, cb in self.result_checkboxes.items():
+                if cb.isEnabled() and cb.isChecked():
                     selected.add(key)
-        if getattr(self, 'module_mode', 0) == 1:
-            selected.add('buscher')
         return selected
+
+    def _active_result_keys(self):
+        mode = getattr(self, 'module_mode', 0)
+        if mode == 1:
+            return self.t_duality_result_keys
+        if mode == 2:
+            return self.torsion_result_keys
+        return self.gr_result_keys
+
+    def _apply_module_result_scope(self):
+        if not hasattr(self, 'result_checkboxes'):
+            return
+
+        mode = getattr(self, 'module_mode', 0)
+        mode_names = ["GR & Curvature", "T-Duality", "Torsion"]
+        mode_name = mode_names[mode] if 0 <= mode < len(mode_names) else mode_names[0]
+        active_keys = self._active_result_keys()
+        self._toggling_all_results = True
+        first_active_row = None
+
+        for row in range(self.list_widget.count()):
+            item = self.list_widget.item(row)
+            key = next((name for name, result_item in self.result_items.items() if result_item is item), None)
+            if key is None:
+                continue
+
+            cb = self.result_checkboxes[key]
+            enabled = key in active_keys
+            cb.setEnabled(enabled)
+            cb.setChecked(enabled)
+            cb.setToolTip("" if enabled else f"Bu çıktı {mode_name} modunda kullanılmaz.")
+            if enabled:
+                item.setFlags(item.flags() | Qt.ItemIsEnabled)
+                if first_active_row is None:
+                    first_active_row = row
+            else:
+                item.setFlags(item.flags() & ~Qt.ItemIsEnabled)
+
+        self.chk_all_results.setCheckState(Qt.Checked)
+        self._toggling_all_results = False
+        if first_active_row is not None:
+            self.list_widget.setCurrentRow(first_active_row)
 
     def _module_changed(self, index):
         self.module_mode = index
@@ -1738,7 +1784,7 @@ class AnaPencere(QMainWindow):
         if hasattr(self, "t_duality_group"):
             self.t_duality_group.setVisible(is_t_duality)
             if is_t_duality:
-                self.t_duality_group.setStyleSheet("QGroupBox { border: 1px solid #a371f7; background-color: rgba(163, 113, 247, 0.05); }")
+                self.t_duality_group.setStyleSheet("QGroupBox { border: 1px solid #3b5873; background-color: #171f28; }")
             else:
                 self.t_duality_group.setStyleSheet("")
                 
@@ -1746,20 +1792,39 @@ class AnaPencere(QMainWindow):
         
         if hasattr(self, "btn_hesapla"):
             if is_t_duality:
-                self.btn_hesapla.setText("⚡  Run Buscher Transformation")
+                self.btn_hesapla.setText("Run Buscher Transformation")
+            elif is_torsion:
+                self.btn_hesapla.setText("Torsiyon Hesapla")
             else:
-                self.btn_hesapla.setText("⚡  Hesapla")
+                self.btn_hesapla.setText("Hesapla")
+        self._apply_module_result_scope()
 
     # ── Hazır Şablonlar / Presets ──
     def _get_preset_data(self, index):
-        if index == 1: # Minkowski
+        if index == 1: # 4D Minkowski
             return (4, "t, x, y, z", ["-1", "1", "1", "1"])
-        elif index == 2: # Schwarzschild
+        elif index == 2: # 4D Schwarzschild
             return (4, "t, r, theta, phi", ["-(1 - 2*M/r)", "1/(1 - 2*M/r)", "r**2", "r**2 * sin(theta)**2"])
-        elif index == 3: # FLRW
-            return (4, "t, r, theta, phi", ["-1", "a**2 / (1 - k*r**2)", "a**2 * r**2", "a**2 * r**2 * sin(theta)**2"])
-        elif index == 4: # de Sitter
+        elif index == 3: # 4D de Sitter, flat slicing
             return (4, "t, x, y, z", ["-1", "exp(2*H*t)", "exp(2*H*t)", "exp(2*H*t)"])
+        elif index == 4: # 5D Tangherlini black hole
+            return (
+                5,
+                "t, r, chi, theta, phi",
+                [
+                    "-(1 - mu/r**2)",
+                    "1/(1 - mu/r**2)",
+                    "r**2",
+                    "r**2 * sin(chi)**2",
+                    "r**2 * sin(chi)**2 * sin(theta)**2",
+                ],
+            )
+        elif index == 5: # 11D de Sitter, flat slicing
+            return (
+                11,
+                "t, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10",
+                ["-1"] + ["exp(2*H*t)"] * 10,
+            )
         elif index == 0: # Özel
             return (2, "r, theta", ["1", "1"])
         return (2, "r, theta", ["1", "1"])
@@ -1808,14 +1873,14 @@ class AnaPencere(QMainWindow):
         self.metrik_grid.addWidget(corner, 0, 0)
         for j, name in enumerate(coords):
             col_label = QLabel(f"  {name}")
-            col_label.setStyleSheet("color: #58a6ff; font-weight: bold; font-size: 13px;")
+            col_label.setStyleSheet("color: #8fb4d8; font-weight: bold; font-size: 13px;")
             col_label.setAlignment(Qt.AlignCenter)
             self.metrik_grid.addWidget(col_label, 0, j + 1)
 
         # Matris hücreleri
         for i in range(n):
             row_label = QLabel(f" {coords[i]} ")
-            row_label.setStyleSheet("color: #58a6ff; font-weight: bold; font-size: 13px;")
+            row_label.setStyleSheet("color: #8fb4d8; font-weight: bold; font-size: 13px;")
             row_label.setAlignment(Qt.AlignCenter)
             self.metrik_grid.addWidget(row_label, i + 1, 0)
 
@@ -1835,8 +1900,8 @@ class AnaPencere(QMainWindow):
                     # Alt üçgen: devre dışı (simetri)
                     inp.setEnabled(False)
                     inp.setStyleSheet(
-                        "background-color: #161b22; color: #484f58; "
-                        "border: 1px dashed #21262d; border-radius: 8px; "
+                        "background-color: #171b20; color: #66707d; "
+                        "border: 1px dashed #2a3038; border-radius: 6px; "
                         "padding: 8px; font-size: 14px;"
                     )
                 row_inputs.append(inp)
@@ -1868,13 +1933,13 @@ class AnaPencere(QMainWindow):
         self.bfield_grid.addWidget(corner_b, 0, 0)
         for j, name in enumerate(coords):
             lbl = QLabel(f"  {name}")
-            lbl.setStyleSheet("color: #a371f7; font-weight: bold; font-size: 13px;")
+            lbl.setStyleSheet("color: #8fb4d8; font-weight: bold; font-size: 13px;")
             lbl.setAlignment(Qt.AlignCenter)
             self.bfield_grid.addWidget(lbl, 0, j + 1)
 
         for i in range(n):
             row_label_b = QLabel(f" {coords[i]} ")
-            row_label_b.setStyleSheet("color: #a371f7; font-weight: bold; font-size: 13px;")
+            row_label_b.setStyleSheet("color: #8fb4d8; font-weight: bold; font-size: 13px;")
             row_label_b.setAlignment(Qt.AlignCenter)
             self.bfield_grid.addWidget(row_label_b, i + 1, 0)
 
@@ -1889,10 +1954,10 @@ class AnaPencere(QMainWindow):
                 
                 if i == j:
                     inp.setEnabled(False)
-                    inp.setStyleSheet("background-color: #161b22; color: #484f58; border: 1px dashed #21262d; border-radius: 8px; padding: 8px;")
+                    inp.setStyleSheet("background-color: #171b20; color: #66707d; border: 1px dashed #2a3038; border-radius: 6px; padding: 8px;")
                 elif j < i:
                     inp.setEnabled(False)
-                    inp.setStyleSheet("background-color: #161b22; color: #484f58; border: 1px dashed #21262d; border-radius: 8px; padding: 8px;")
+                    inp.setStyleSheet("background-color: #171b20; color: #66707d; border: 1px dashed #2a3038; border-radius: 6px; padding: 8px;")
                 
                 row_inputs_b.append(inp)
                 self.bfield_grid.addWidget(inp, i + 1, j + 1)
@@ -1955,10 +2020,10 @@ class AnaPencere(QMainWindow):
         
         if is_antisym:
             self.lbl_b_validation.setText("B-field is antisymmetric")
-            self.lbl_b_validation.setStyleSheet("color: #3fb950; font-size: 12px;")
+            self.lbl_b_validation.setStyleSheet("color: #75a67e; font-size: 12px;")
         else:
             self.lbl_b_validation.setText("B-field is not antisymmetric")
-            self.lbl_b_validation.setStyleSheet("color: #f85149; font-size: 12px;")
+            self.lbl_b_validation.setStyleSheet("color: #c97070; font-size: 12px;")
 
     def _antisimetri_guncelle(self, i, j, text):
         """Üst üçgenden alt üçgene antisimetrik kopyalama (B-alanı için)."""
@@ -2044,7 +2109,8 @@ class AnaPencere(QMainWindow):
         else:
             b_ij = None
 
-        current_state_hash = hash(str(metric_matrix) + str(b_ij) + str(coords) + str(isometry_index) + connection_str + str(module_mode) + str(use_assumptions))
+        selected_keys = self.get_selected_keys()
+        current_state_hash = hash(str(metric_matrix) + str(b_ij) + str(coords) + str(isometry_index) + connection_str + str(module_mode) + str(use_assumptions) + str(sorted(selected_keys)))
         if self.last_state_hash == current_state_hash and self.cached_pixmaps:
             self.lbl_durum.setVisible(True)
             self.lbl_durum.setText("Önbellekten Yüklendi! ✓")
@@ -2067,7 +2133,6 @@ class AnaPencere(QMainWindow):
 
         # Thread başlat
         hide_zero = getattr(self, 'chk_hide_zero', None) and self.chk_hide_zero.isChecked()
-        selected_keys = self.get_selected_keys()
         self.thread = HesaplamaThread(
             n=n, 
             coords=coords, 
@@ -2108,9 +2173,9 @@ class AnaPencere(QMainWindow):
         if val_msg:
             self.lbl_validation.setText(val_msg)
             if '✓' in val_msg:
-                self.lbl_validation.setStyleSheet("color: #3fb950; font-size: 13px; font-weight: bold;")
+                self.lbl_validation.setStyleSheet("color: #75a67e; font-size: 13px; font-weight: bold;")
             else:
-                self.lbl_validation.setStyleSheet("color: #f85149; font-size: 13px; font-weight: bold;")
+                self.lbl_validation.setStyleSheet("color: #c97070; font-size: 13px; font-weight: bold;")
         
         # Display calculation time if passed
         calc_time = sonuclar_raw.get('calc_time_ms', 0)
@@ -2129,13 +2194,13 @@ class AnaPencere(QMainWindow):
         self.btn_hesapla.setEnabled(True)
         self.btn_export.setEnabled(True) # Hesap bittiğine göre dışa aktarılabilir
         self.lbl_durum.setText("Hesaplama tamamlandı! ✓")
-        self.lbl_durum.setStyleSheet("color: #3fb950; font-size: 13px; font-weight: bold; padding-left: 4px;")
+        self.lbl_durum.setStyleSheet("color: #75a67e; font-size: 13px; font-weight: bold; padding-left: 4px;")
         
         # Eğer T-duality seçiliyse buscher tab'ine geç
         if getattr(self, 'module_mode', 0) == 1:
-            items = self.list_widget.findItems("T-Duality (Buscher)", Qt.MatchExactly)
-            if items:
-                self.list_widget.setCurrentItem(items[0])
+            item = getattr(self, 'result_items', {}).get('buscher')
+            if item:
+                self.list_widget.setCurrentItem(item)
 
     def _hata_goster(self, mesaj):
         self.spinner_timer.stop()
@@ -2154,7 +2219,7 @@ class AnaPencere(QMainWindow):
         self.progress.setVisible(False)
         self.lbl_durum.setText("")
         self.lbl_durum.setVisible(False)
-        self.lbl_durum.setStyleSheet("color: #8b949e; font-size: 12px; padding-left: 4px;")
+        self.lbl_durum.setStyleSheet("color: #98a3af; font-size: 12px; padding-left: 4px;")
         self.btn_hesapla.setEnabled(True)
         self.btn_export.setEnabled(False)
 
@@ -2176,22 +2241,177 @@ class AnaPencere(QMainWindow):
             self.txt_connection.clear()
                     
     # ── LaTeX Dışa Aktar ──
+    @staticmethod
+    def _is_exportable_result(raw_val):
+        if raw_val is None:
+            return False
+        text = str(raw_val).strip()
+        if not text:
+            return False
+        skipped_prefixes = (
+            "Hesaplanmadı.",
+            "T-Duality modu aktif edilmedi",
+        )
+        skipped_values = {
+            "Uygulanamaz.",
+        }
+        return text not in skipped_values and not text.startswith(skipped_prefixes)
+
+    @staticmethod
+    def _latex_plain_to_html(raw_val):
+        escaped = html.escape(str(raw_val).strip())
+        escaped = escaped.replace("\\\\\\\\", "<br>")
+        return escaped.replace("\n", "<br>")
+
+    def _build_latex_export(self):
+        plain_parts = ["TensorForge Sonuçları"]
+        html_sections = []
+
+        for tab_name, (key, _) in self.tab_data.items():
+            raw_val = self.raw_results.get(key)
+            if not self._is_exportable_result(raw_val):
+                continue
+
+            plain_parts.append(f"\n{tab_name}\n{str(raw_val).strip()}")
+            html_sections.append(
+                "<section style='margin:0 0 18px 0;'>"
+                f"<h2 style='margin:0 0 8px 0;color:#8fb4d8;font-size:16px;'>{html.escape(tab_name)}</h2>"
+                "<div style='padding:12px 14px;border:1px solid #2a3038;border-radius:6px;"
+                "background:#171b20;color:#d7dde5;font-family:Consolas,Menlo,monospace;"
+                "font-size:13px;line-height:1.55;'>"
+                f"{self._latex_plain_to_html(raw_val)}"
+                "</div>"
+                "</section>"
+            )
+
+        plain_text = "\n".join(plain_parts).strip()
+        html_text = (
+            "<div style='background:#111418;color:#d7dde5;padding:18px;"
+            "font-family:Segoe UI,Arial,sans-serif;'>"
+            "<h1 style='margin:0 0 16px 0;color:#eef3f8;font-size:20px;'>TensorForge Sonuçları</h1>"
+            f"{''.join(html_sections)}"
+            "</div>"
+        )
+        return plain_text, html_text
+
+    def _export_sections(self):
+        sections = []
+        pixmaps = self.cached_pixmaps or {}
+        for tab_name, (key, _) in self.tab_data.items():
+            raw_val = self.raw_results.get(key)
+            if not self._is_exportable_result(raw_val):
+                continue
+            sections.append((tab_name, key, raw_val, pixmaps.get(key)))
+        return sections
+
+    def _build_result_image_export(self, sections):
+        margin = 28
+        section_gap = 22
+        title_gap = 10
+        content_pad = 14
+        max_content_width = 1700
+
+        title_font = QFont("Segoe UI", 15, QFont.Bold)
+        text_font = QFont("Consolas", 12)
+        title_metrics = QFontMetrics(title_font)
+        text_metrics = QFontMetrics(text_font)
+
+        prepared = []
+        content_width = 900
+        for title, _key, raw_val, rendered in sections:
+            pixmap = rendered if isinstance(rendered, QPixmap) and not rendered.isNull() else None
+            if pixmap is None and "$" in str(raw_val):
+                pixmap = HesaplamaThread.latex_to_pixmap(str(raw_val), dpi=135, text_color="#d7dde5")
+                if pixmap is not None and pixmap.isNull():
+                    pixmap = None
+
+            if pixmap is not None:
+                scale = min(1.0, max_content_width / max(1, pixmap.width()))
+                draw_width = int(pixmap.width() * scale) + content_pad * 2
+                draw_height = int(pixmap.height() * scale) + content_pad * 2
+                prepared.append((title, pixmap, None, draw_width, draw_height))
+                content_width = max(content_width, draw_width)
+            else:
+                text = str(raw_val).strip()
+                text_rect = text_metrics.boundingRect(0, 0, max_content_width, 20000, Qt.TextWordWrap, text)
+                draw_width = max(520, min(max_content_width, text_rect.width() + content_pad * 2))
+                draw_height = max(44, text_rect.height() + content_pad * 2)
+                prepared.append((title, None, text, draw_width, draw_height))
+                content_width = max(content_width, draw_width)
+
+        image_width = min(max_content_width + margin * 2, content_width + margin * 2)
+        image_height = margin + 34
+        for title, _pixmap, _text, _draw_width, draw_height in prepared:
+            title_height = title_metrics.height()
+            image_height += title_height + title_gap + draw_height + section_gap
+        image_height = max(image_height + margin, 240)
+
+        image = QImage(image_width, image_height, QImage.Format_ARGB32)
+        image.fill(QColor("#111418"))
+
+        painter = QPainter(image)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setRenderHint(QPainter.SmoothPixmapTransform)
+
+        y = margin
+        painter.setFont(QFont("Segoe UI", 18, QFont.Bold))
+        painter.setPen(QColor("#eef3f8"))
+        painter.drawText(margin, y + 24, "TensorForge Sonuçları")
+        y += 50
+
+        for title, pixmap, text, draw_width, draw_height in prepared:
+            painter.setFont(title_font)
+            painter.setPen(QColor("#8fb4d8"))
+            painter.drawText(margin, y + title_metrics.ascent(), title)
+            y += title_metrics.height() + title_gap
+
+            painter.setPen(QColor("#2a3038"))
+            painter.setBrush(QColor("#171b20"))
+            painter.drawRoundedRect(margin, y, image_width - margin * 2, draw_height, 6, 6)
+
+            if pixmap is not None:
+                target_x = margin + content_pad
+                target_y = y + content_pad
+                target_w = min(draw_width, image_width - margin * 2 - content_pad * 2)
+                target_h = draw_height - content_pad * 2
+                painter.drawPixmap(target_x, target_y, target_w, target_h, pixmap)
+            else:
+                painter.setFont(text_font)
+                painter.setPen(QColor("#d7dde5"))
+                painter.drawText(
+                    margin + content_pad,
+                    y + content_pad,
+                    image_width - margin * 2 - content_pad * 2,
+                    draw_height - content_pad * 2,
+                    Qt.TextWordWrap,
+                    text
+                )
+
+            y += draw_height + section_gap
+
+        painter.end()
+        return image
+
     def _export_latex(self):
         if not self.raw_results:
             QMessageBox.warning(self, "Hata", "Dışa aktarılacak hesaplanmış tensör yok.")
             return
-            
-        clipboard = QApplication.clipboard()
-        
-        latex_text = "% --- Einstein & Eğrilik Analizörü Sonuçları ---\n\n"
-        for tab_name, (key, _) in self.tab_data.items():
-            if key in self.raw_results:
-                raw_val = self.raw_results[key]
-                if "sıfırdır" not in raw_val:
-                    latex_text += f"% {tab_name}\n{raw_val}\n\n"
-                
-        clipboard.setText(latex_text)
-        QMessageBox.information(self, "Başarılı", "Tüm formüller LaTeX formatında başarıyla panoya (clipboard) kopyalandı!\nMakalenize ctrl+v ile yapıştırabilirsiniz.")
+
+        plain_text, html_text = self._build_latex_export()
+        if plain_text == "TensorForge Sonuçları":
+            QMessageBox.warning(self, "Hata", "Kopyalanacak hesaplanmış sonuç bulunamadı.")
+            return
+        sections = self._export_sections()
+        image = self._build_result_image_export(sections)
+
+        mime = QMimeData()
+        mime.setImageData(image)
+        QApplication.clipboard().setMimeData(mime)
+        QMessageBox.information(
+            self,
+            "Başarılı",
+            "Hesaplanan sonuçlar görsel olarak panoya kopyalandı.\nWord'e yapıştırınca formüller render edilmiş halde görünür."
+        )
 
 # ─── Uygulama Başlatma ──────────────────────────────────────────────────────
 

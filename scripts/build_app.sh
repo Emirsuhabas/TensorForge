@@ -3,6 +3,6 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-python -m PyInstaller EinsteinAnalyzer.spec --clean --noconfirm
+python3 -m PyInstaller TensorForge.spec --clean --noconfirm
 
-echo "Built: dist/Einstein Analyzer.app"
+echo "Built: dist/TensorForge.app"

@@ -37,7 +37,7 @@ def _wait_for_thread(window, timeout=20):
 
 
 def _select_outputs(window, keys):
-    for key, checkbox in window.module_checkboxes.items():
+    for key, checkbox in window.result_checkboxes.items():
         checkbox.setChecked(key in keys)
 
 
@@ -84,8 +84,81 @@ def test_t_duality_smoke():
     assert "B'_{ij}" in window.raw_results["buscher"]
 
 
+def test_latex_export_keeps_zero_results_and_skips_unselected_outputs():
+    _app()
+    window = AnaPencere()
+    window.raw_results = {
+        "christoffel": "Tüm Levi-Civita sembolleri sıfırdır (düz uzay).",
+        "riemann": r"$R^{t}_{xtx} = H^{2}$",
+        "ricci": "Hesaplanmadı. Bu çıktıyı seçip hesaplamayı çalıştırın.",
+        "einstein": "Tüm Einstein tensör bileşenleri sıfırdır (Vakum).",
+    }
+
+    plain_text, html_text = window._build_latex_export()
+
+    assert "Christoffel" in plain_text
+    assert "Tüm Levi-Civita" in plain_text
+    assert "Riemann" in plain_text
+    assert "Einstein" in plain_text
+    assert "Hesaplanmadı" not in plain_text
+    assert "% Christoffel" not in plain_text
+    assert "<section" in html_text
+    assert "background:#171b20" in html_text
+
+
+def test_latex_export_builds_rendered_clipboard_image():
+    _app()
+    window = AnaPencere()
+    pixmap = HesaplamaThread.latex_to_pixmap(r"$R = 12 H^{2}$")
+    window.raw_results = {
+        "ricci_scalar": r"$R = 12 H^{2}$",
+        "ricci": "Hesaplanmadı. Bu çıktıyı seçip hesaplamayı çalıştırın.",
+    }
+    window.cached_pixmaps = {"ricci_scalar": pixmap}
+
+    sections = window._export_sections()
+    image = window._build_result_image_export(sections)
+
+    assert len(sections) == 1
+    assert not image.isNull()
+    assert image.width() > 0
+    assert image.height() > 0
+
+
+def test_spacetime_presets_are_consistent():
+    _app()
+    window = AnaPencere()
+    expected = {
+        1: (4, "t, x, y, z", ["-1", "1", "1", "1"]),
+        2: (4, "t, r, theta, phi", ["-(1 - 2*M/r)", "1/(1 - 2*M/r)", "r**2", "r**2 * sin(theta)**2"]),
+        3: (4, "t, x, y, z", ["-1", "exp(2*H*t)", "exp(2*H*t)", "exp(2*H*t)"]),
+        4: (
+            5,
+            "t, r, chi, theta, phi",
+            [
+                "-(1 - mu/r**2)",
+                "1/(1 - mu/r**2)",
+                "r**2",
+                "r**2 * sin(chi)**2",
+                "r**2 * sin(chi)**2 * sin(theta)**2",
+            ],
+        ),
+        5: (
+            11,
+            "t, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10",
+            ["-1"] + ["exp(2*H*t)"] * 10,
+        ),
+    }
+
+    for index, preset in expected.items():
+        assert window._get_preset_data(index) == preset
+
+
 if __name__ == "__main__":
     test_latex_renderer_handles_matrices_and_display_math()
     test_minkowski_smoke_validation()
     test_t_duality_smoke()
+    test_latex_export_keeps_zero_results_and_skips_unselected_outputs()
+    test_latex_export_builds_rendered_clipboard_image()
+    test_spacetime_presets_are_consistent()
     print("All smoke tests passed.")
