@@ -1,0 +1,12 @@
+{
+  "dimension": 4,
+  "coordinates": ["t", "x", "y", "z"],
+  "metricMatrix": [
+    ["-1", "0", "0", "0"],
+    ["0", "1", "0", "0"],
+    ["0", "0", "1", "0"],
+    ["0", "0", "0", "1"]
+  ],
+  "selectedOutputs": ["christoffel", "ricci", "ricciScalar", "einstein", "geodesic"],
+  "simplify": true
+}

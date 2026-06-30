@@ -1,0 +1,1089 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "TensorForge Backend API",
+    "version": "1.0.0",
+    "description": "TensorForge uygulamasının Express tabanlı backend REST API dokümantasyonu."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:5010/api",
+      "description": "Yerel geliştirme"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Health"
+    },
+    {
+      "name": "Auth"
+    },
+    {
+      "name": "Calculations"
+    },
+    {
+      "name": "Dashboard"
+    },
+    {
+      "name": "AI"
+    },
+    {
+      "name": "Admin"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "environment": {
+            "type": "string"
+          },
+          "database": {
+            "type": "object"
+          },
+          "ai": {
+            "type": "object"
+          },
+          "jwt": {
+            "type": "object"
+          },
+          "tensorEngine": {
+            "type": "object"
+          }
+        }
+      },
+      "AuthRegisterRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "email",
+          "password"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 6
+          }
+        }
+      },
+      "AuthLoginRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string"
+          }
+        }
+      },
+      "AuthUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "admin"
+            ]
+          }
+        }
+      },
+      "AuthTokenResponse": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "example": "<JWT_TOKEN>"
+          },
+          "user": {
+            "$ref": "#/components/schemas/AuthUser"
+          },
+          "mode": {
+            "type": "string"
+          }
+        }
+      },
+      "LogoutResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "MeResponse": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/AuthUser"
+          }
+        }
+      },
+      "CalculationCreateRequest": {
+        "type": "object",
+        "required": [
+          "dimension",
+          "coordinates",
+          "metricMatrix",
+          "selectedOutputs"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "dimension": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 6
+          },
+          "coordinates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "metricMatrix": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "selectedOutputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "simplify": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CalculationResult": {
+        "type": "object",
+        "properties": {
+          "calculation": {
+            "type": "object"
+          },
+          "engine": {
+            "type": "object"
+          },
+          "mode": {
+            "type": "string"
+          }
+        }
+      },
+      "CalculationsListResponse": {
+        "type": "object",
+        "properties": {
+          "calculations": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "mode": {
+            "type": "string"
+          }
+        }
+      },
+      "CalculationDetailResponse": {
+        "type": "object",
+        "properties": {
+          "calculation": {
+            "type": "object"
+          },
+          "mode": {
+            "type": "string"
+          }
+        }
+      },
+      "GenericMessageResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "DashboardStatsResponse": {
+        "type": "object",
+        "properties": {
+          "dataMode": {
+            "type": "string"
+          }
+        }
+      },
+      "AIExplainRequest": {
+        "type": "object",
+        "required": [
+          "calculationId"
+        ],
+        "properties": {
+          "calculationId": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string"
+          }
+        }
+      },
+      "AIValidationRequest": {
+        "type": "object",
+        "required": [
+          "dimension",
+          "coordinates",
+          "metricMatrix"
+        ],
+        "properties": {
+          "dimension": {
+            "type": "integer"
+          },
+          "coordinates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "metricMatrix": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "AISuggestMetricRequest": {
+        "type": "object",
+        "required": [
+          "topic",
+          "dimension"
+        ],
+        "properties": {
+          "topic": {
+            "type": "string"
+          },
+          "dimension": {
+            "type": "integer"
+          },
+          "language": {
+            "type": "string"
+          }
+        }
+      },
+      "AIReportSummaryRequest": {
+        "type": "object",
+        "required": [
+          "calculationId"
+        ],
+        "properties": {
+          "calculationId": {
+            "type": "string"
+          }
+        }
+      },
+      "AIResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "object"
+          }
+        }
+      },
+      "AdminStatsResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "object"
+          }
+        }
+      },
+      "AdminUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        }
+      },
+      "AdminCalculation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "dimension": {
+            "type": "integer"
+          }
+        }
+      },
+      "AIInteractionLog": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "SystemStatus": {
+        "type": "object",
+        "properties": {
+          "databaseMode": {
+            "type": "string"
+          },
+          "databaseConnected": {
+            "type": "boolean"
+          },
+          "aiConfigured": {
+            "type": "boolean"
+          },
+          "jwtConfigured": {
+            "type": "boolean"
+          },
+          "tensorEngineConfigured": {
+            "type": "boolean"
+          },
+          "nodeEnvironment": {
+            "type": "string"
+          },
+          "uptime": {
+            "type": "number"
+          }
+        }
+      },
+      "RoleUpdateRequest": {
+        "type": "object",
+        "required": [
+          "role"
+        ],
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "admin"
+            ]
+          }
+        }
+      },
+      "AdminUsersListResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminUser"
+            }
+          }
+        }
+      },
+      "AdminCalculationsListResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminCalculation"
+            }
+          }
+        }
+      },
+      "AIInteractionsListResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AIInteractionLog"
+            }
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Sistem sağlık durumu",
+        "responses": {
+          "200": {
+            "description": "Başarılı işlem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "MongoDB, AI, JWT ve tensor engine durumunu döndürür."
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Kullanıcı kaydı",
+        "responses": {
+          "200": {
+            "description": "Başarılı işlem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokenResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthRegisterRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Kullanıcı girişi",
+        "responses": {
+          "200": {
+            "description": "Başarılı işlem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokenResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthLoginRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Oturum sonlandırma",
+        "responses": {
+          "200": {
+            "description": "Başarılı işlem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogoutResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Token istemci tarafında temizlenir.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Geçerli kullanıcı bilgisi",
+        "responses": {
+          "200": {
+            "description": "Başarılı işlem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/calculations": {
+      "post": {
+        "tags": [
+          "Calculations"
+        ],
+        "summary": "Tensor hesaplama oluşturma",
+        "responses": {
+          "200": {
+            "description": "Başarılı işlem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalculationResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalculationCreateRequest"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Calculations"
+        ],
+        "summary": "Kullanıcının hesaplama listesi",
+        "responses": {
+          "200": {
+            "description": "Başarılı işlem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalculationsListResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/calculations/{id}": {
+      "get": {
+        "tags": [
+          "Calculations"
+        ],
+        "summary": "Hesaplama detayı",
+        "responses": {
+          "200": {
+            "description": "Başarılı işlem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalculationDetailResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Calculations"
+        ],
+        "summary": "Hesaplama silme",
+        "responses": {
+          "200": {
+            "description": "Başarılı işlem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericMessageResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/dashboard/stats": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Kullanıcı dashboard özeti",
+        "responses": {
+          "200": {
+            "description": "Başarılı işlem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardStatsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/ai/explain": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Hesaplama açıklaması",
+        "responses": {
+          "200": {
+            "description": "Başarılı işlem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIExplainRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/validate-input": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Metrik girdi kontrolü",
+        "responses": {
+          "200": {
+            "description": "Başarılı işlem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIValidationRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/suggest-metric": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Metrik önerisi",
+        "responses": {
+          "200": {
+            "description": "Başarılı işlem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AISuggestMetricRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/report-summary": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Akademik özet üretimi",
+        "responses": {
+          "200": {
+            "description": "Başarılı işlem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIReportSummaryRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/stats": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Yönetici istatistikleri",
+        "responses": {
+          "200": {
+            "description": "Başarılı işlem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStatsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/admin/users": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Kullanıcı listesi",
+        "responses": {
+          "200": {
+            "description": "Başarılı işlem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUsersListResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/admin/calculations": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Sistem genelinde hesaplamalar",
+        "responses": {
+          "200": {
+            "description": "Başarılı işlem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCalculationsListResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/admin/ai-interactions": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "AI kayıtları",
+        "responses": {
+          "200": {
+            "description": "Başarılı işlem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIInteractionsListResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/admin/system": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Sistem durumu",
+        "responses": {
+          "200": {
+            "description": "Başarılı işlem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemStatus"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/admin/users/{id}/role": {
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Kullanıcı rol güncelleme",
+        "responses": {
+          "200": {
+            "description": "Başarılı işlem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUser"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleUpdateRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/calculations/{id}": {
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Hesaplama silme",
+        "responses": {
+          "200": {
+            "description": "Başarılı işlem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericMessageResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    }
+  }
+}
